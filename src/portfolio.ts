@@ -9,6 +9,7 @@ const projectSchema = z.object({
   learning: z.string(),
   technologies: z.array(z.string()),
   githubUrl: z.string(),
+  demoUrl: z.string().nullable().optional(),
 });
 
 // Valida el contenido antes de mostrarlo.
@@ -81,4 +82,8 @@ export function safeGithubUrl(value: string) {
   } catch {
     return null;
   }
+}
+
+export function safeDemoUrl(value: string) {
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url.href : null; } catch { return null; }
 }

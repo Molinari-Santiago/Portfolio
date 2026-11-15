@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { loadPortfolio, safeGithubUrl } from './portfolio';
+import { loadPortfolio, safeGithubUrl, safeDemoUrl } from './portfolio';
 import type { Portfolio, Project } from './portfolio';
 
 // Normaliza el texto para buscar sin distinguir mayúsculas ni tildes.
@@ -24,6 +24,7 @@ function initialTheme(): 'light' | 'dark' {
 // Cada tarjeta utiliza los datos reales de Supabase.
 function ProjectCard({ project }: { project: Project }) {
   const link = safeGithubUrl(project.githubUrl);
+  const demo = safeDemoUrl(project.demoUrl || "");
 
   return (
     <article className="project-card">
@@ -40,11 +41,12 @@ function ProjectCard({ project }: { project: Project }) {
         ))}
       </ul>
 
-      <details>
+      {project.learning && <details>
         <summary>Qué aprendí</summary>
         <p>{project.learning}</p>
-      </details>
+      </details>}
 
+      {demo && <a href={demo} target="_blank" rel="noopener noreferrer">Ver demo ↗</a>}
       {link ? (
         <a className="project-link" href={link}
           target="_blank" rel="noopener noreferrer"
@@ -219,6 +221,7 @@ export default function App() {
           <a href="#recorrido">Recorrido</a>
           <a href="#contacto">Contacto</a>
         </nav>
+        <a className="account-link" href="/cuenta">Mi cuenta ↗</a>
         <button className="theme-button"
           aria-label={`Activar modo ${theme === 'dark' ? 'día' : 'noche'}`}
           onClick={() => setTheme((current) =>
@@ -243,7 +246,7 @@ export default function App() {
             <section className="hero" id="inicio">
               <div>
                 <span className="eyebrow">{content.location}</span>
-                <h1>Hola, soy<br /><span>{content.name}.</span></h1>
+                <h1>{content.name}<span>.</span><br />Código en práctica.</h1>
                 <p className="role">{content.role}</p>
                 <p className="intro">{content.about}</p>
                 <div className="actions">
@@ -252,7 +255,7 @@ export default function App() {
                 </div>
               </div>
               <aside className="hero-panel" aria-label="Resumen del portfolio">
-                <span className="eyebrow">Aprender. Construir. Mejorar.</span>
+                <span className="eyebrow">Archivo de proyectos / PDeISC</span>
                 <span className="hero-number">{content.projects.length}</span>
                 <p>proyectos para mostrar lo que voy aprendiendo.</p>
                 <div className="hero-panel-bottom">
@@ -260,6 +263,8 @@ export default function App() {
                 </div>
               </aside>
             </section>
+
+            <Projects projects={content.projects} />
 
             <section id="habilidades">
               <span className="eyebrow">Mi caja de herramientas</span>
@@ -276,7 +281,7 @@ export default function App() {
               </div>
             </section>
 
-            <Projects projects={content.projects} />
+
 
             <section id="recorrido">
               <span className="eyebrow">Experiencia y formación</span>
@@ -329,6 +334,7 @@ export default function App() {
             day: '2-digit', month: '2-digit', year: 'numeric',
           })}</span>
         )}
+        <a href="/cuenta">Mi cuenta</a>
         <a href="#inicio">Volver arriba ↑</a>
       </footer>
     </>

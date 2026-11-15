@@ -1,0 +1,41 @@
+/* Portfolio editorial: identidad SM, archivo de proyectos y movimiento discreto. */
+:root { --motion-fast: 160ms; --motion-enter: 320ms; --motion-ease: cubic-bezier(.22,1,.36,1); }
+:root[data-theme="dark"] { --bg:#121a16; --surface:#19221c; --soft:#222f25; --accent:#c4f34d; --border:#354239; }
+body { transition: background-color var(--motion-fast), color var(--motion-fast); }
+.header { padding-block:1.35rem; }
+.brand { font-size:2.3rem; text-transform:lowercase; }
+.header nav a { padding-block:.6rem; border-bottom:1px solid transparent; transition:border-color var(--motion-fast); }
+.header nav a:hover { border-bottom-color:var(--accent); }
+main { max-width:1600px; margin-inline:auto; }
+.hero { grid-template-columns:1.65fr 1fr; min-height:760px; padding-block:6rem; }
+.hero h1 { font-size:clamp(4rem,8.4vw,8rem); max-width:12ch; font-weight:800; }
+.hero .eyebrow,.section-heading .eyebrow { font-family:ui-monospace,monospace; }
+.hero-panel { transform:none; border:0; border-left:1px solid var(--border); border-radius:0; background:transparent; padding:2rem 0 2rem 3rem; }
+.hero-number { font-weight:500; letter-spacing:-.09em; font-size:clamp(7rem,15vw,14rem); }
+.hero-panel p { max-width:24ch; }
+.hero-panel-bottom { font-family:ui-monospace,monospace; }
+button,.button,input,select { border-radius:6px; }
+button,.button { min-height:44px; transition:transform var(--motion-fast) var(--motion-ease),background-color var(--motion-fast); }
+button:active,.button:active { transform:scale(.98); }
+.section-heading { align-items:end; margin-bottom:2rem; }
+.project-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; }
+.project-card { border-radius:8px; padding:2rem; min-height:340px; animation:portfolio-enter var(--motion-enter) var(--motion-ease) both; }
+.project-card h3 { font-size:clamp(1.5rem,2.2vw,2.2rem); letter-spacing:-.04em; }
+.project-card p { max-width:60ch; }
+.code-mark { font-family:ui-monospace,monospace; font-size:1.15rem; font-weight:400; }
+.tags li { border:1px solid var(--border); background:transparent; border-radius:4px; }
+.project-link span { transition:transform var(--motion-fast) var(--motion-ease); }
+.project-link:hover span { transform:translate(3px,-3px); }
+.info-card { background:transparent; border:0; border-top:1px solid var(--border); border-radius:0; padding:1.5rem 0; }
+.timeline { border:0; padding:0; gap:0; }
+.timeline article { padding:2rem 0; border-top:1px solid var(--border); max-width:900px; }
+.contact { text-align:left; padding-block:6rem; }
+.contact h2 { font-size:clamp(2.5rem,5.6vw,5.5rem); max-width:20ch; }
+.account-link { font-size:.85rem; border:1px solid var(--border); padding:.8rem 1rem; border-radius:6px; }
+.admin-shell { max-width:920px; }
+.admin-content { max-width:680px; margin-inline:auto; }
+.admin-notice { animation:portfolio-enter var(--motion-enter) var(--motion-ease); }
+@keyframes portfolio-enter { from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:translateY(0)} }
+@media(hover:hover) and (pointer:fine) { .project-card:hover { transform:translateY(-3px); } }
+@media(max-width:760px) { .hero {grid-template-columns:1fr; min-height:0; padding-block:3.5rem;gap:2rem;} .hero-panel {border-left:0;border-top:1px solid var(--border);padding:1.5rem 0;} .hero-number {font-size:7rem;} .project-grid {grid-template-columns:1fr;} .project-card {padding:1.4rem;min-height:0;} .header {gap:.7rem;} .account-link {padding:.7rem;} .contact {padding-block:3.5rem;} }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after {animation:none!important;transition:none!important;} .project-card:hover,.project-link:hover span {transform:none;} }

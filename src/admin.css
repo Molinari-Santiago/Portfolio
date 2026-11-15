@@ -1,0 +1,15 @@
+/* El panel reutiliza la identidad y los colores del portfolio. */
+.admin-shell { max-width: 880px; margin: auto; }
+.admin-header, .admin-account { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 0; }
+.admin-content { padding: 2rem 0 4rem; }
+.admin-content h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.04em; }
+.admin-form, .admin-form fieldset { display: grid; gap: 1.25rem; }
+.admin-form fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.admin-form label { display: grid; gap: .5rem; font-weight: 600; }
+.admin-form input, .admin-form textarea { width: 100%; padding: .9rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; }
+.admin-form textarea { resize: vertical; }
+.admin-form textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.admin-form button { min-height: 44px; }
+.admin-form button:disabled { opacity: .65; cursor: wait; }
+.admin-notice { padding: 1rem; border: 1px solid var(--accent); border-radius: 12px; background: var(--soft); color: var(--text); }
+.admin-account span { overflow-wrap: anywhere; min-width: 0; }
