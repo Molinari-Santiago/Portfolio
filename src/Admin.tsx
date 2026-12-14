@@ -1,157 +1,586 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from './supabase';
+import type { Portfolio } from './portfolio';
 import './admin.css';
 
-// Comprueba la sesión y la membresía real; nunca confía en un rol local.
+type Access = 'loading' | 'guest' | 'admin' | 'denied' | 'error';
+
+type CopyFields = Pick<
+  Portfolio,
+  'name' | 'role' | 'location' | 'about'
+>;
+
+type ThemeFields = {
+  accent: string;
+  text: string;
+  background: string;
+};
+
+const defaultCopy: CopyFields = {
+  name: '',
+  role: '',
+  location: '',
+  about: '',
+};
+
+const defaultTheme: ThemeFields = {
+  accent: '#B8F23D',
+  text: '#F5F7F2',
+  background: '#0D1511',
+};
+
 export default function Admin() {
-  const [access, setAccess] = useState<'loading' | 'guest' | 'admin' | 'denied' | 'error'>('loading');
+  const [access, setAccess] = useState<Access>('loading');
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copy, setCopy] = useState(defaultCopy);
+  const [theme, setTheme] = useState(defaultTheme);
+  const [darkMode, setDarkMode] = useState(true);
+
   const requestId = useRef<string | null>(null);
 
   useEffect(() => {
-    try {
-      document.documentElement.dataset.theme = localStorage.getItem('portfolio-theme') || 'light';
-    } catch { /* El tema funciona sin almacenamiento. */ }
+    const savedTheme =
+      localStorage.getItem('portfolio-theme') ?? 'dark';
+
+    document.documentElement.dataset.theme = savedTheme;
+    setDarkMode(savedTheme === 'dark');
     document.title = 'Administrar | Santi Moli';
+
     let active = true;
-    let revision = 0;
     let checkedUser: string | null = null;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session && checkedUser === session.user.id) return;
+
       checkedUser = session?.user.id ?? null;
-      const current = ++revision;
+      setEmail(session?.user.email ?? '');
       setNotice('');
-      setEmail(session?.user.email || '');
-      if (!session) { setAccess('guest'); return; }
+
+      if (!session) {
+        setAccess('guest');
+        return;
+      }
+
       setAccess('loading');
-      // La consulta se ejecuta fuera del callback interno de autenticación.
+
       window.setTimeout(() => {
-        if (!active || current !== revision) return;
-        void supabase.from('portfolio_admins').select('user_id')
-          .eq('user_id', session.user.id).maybeSingle().then(({ data, error }) => {
-            if (!active || current !== revision) return;
-            setAccess(error ? 'error' : data ? 'admin' : 'denied');
+        if (!active) return;
+
+        void supabase
+          .from('portfolio_admins')
+          .select('user_id')
+          .eq('user_id', session.user.id)
+          .maybeSingle()
+          .then(({ data, error }) => {
+            if (!active) return;
+
+            if (error) setAccess('error');
+            else if (data) setAccess('admin');
+            else setAccess('denied');
           });
       }, 0);
     });
-    return () => { active = false; subscription.unsubscribe(); };
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
+
+  useEffect(() => {
+    if (access !== 'admin') return;
+
+    void supabase
+      .from('portfolio')
+      .select('content')
+      .eq('id', 'main')
+      .single()
+      .then(({ data, error }) => {
+        if (error || !data) {
+          setNotice('No se pudieron cargar los datos del portfolio.');
+          return;
+        }
+
+        const content = data.content as Partial<
+          Portfolio & { theme: Partial<ThemeFields> }
+        >;
+
+        setCopy({
+          name: content.name ?? '',
+          role: content.role ?? '',
+          location: content.location ?? '',
+          about: content.about ?? '',
+        });
+
+        setTheme({
+          accent: content.theme?.accent ?? defaultTheme.accent,
+          text: content.theme?.text ?? defaultTheme.text,
+          background:
+            content.theme?.background ?? defaultTheme.background,
+        });
+      });
+  }, [access]);
+
+  function toggleTheme() {
+    const nextTheme = darkMode ? 'light' : 'dark';
+
+    document.documentElement.dataset.theme = nextTheme;
+    localStorage.setItem('portfolio-theme', nextTheme);
+    setDarkMode(nextTheme === 'dark');
+  }
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    setBusy(true); setNotice('');
+
+    const fields = new FormData(event.currentTarget);
+
+    const credentials = {
+      email: String(fields.get('email') ?? '').trim(),
+      password: String(fields.get('password') ?? ''),
+    };
+
+    setBusy(true);
+    setNotice('');
+
     try {
-      const credentials = {
-        email: String(fields.get('email')).trim(),
-        password: String(fields.get('password')),
-      };
-      if (register && credentials.password !== String(fields.get('confirmPassword'))) {
-        setNotice('Las contraseñas no coinciden.'); return;
-      }
-      if (register) {
-        const { data, error } = await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin + '/login' } });
-        if (error) setNotice('No se pudo registrar. Revisá los datos o intentá más tarde.');
-        else if (data.session) window.location.assign('/cuenta');
-        else setNotice('Revisá tu correo para confirmar el registro. Si ya tenés cuenta, iniciá sesión.');
+      if (
+        register &&
+        credentials.password !==
+          String(fields.get('confirmPassword') ?? '')
+      ) {
+        setNotice('Las contraseñas no coinciden.');
         return;
       }
-      const { error } = await supabase.auth.signInWithPassword(credentials);
-      if (error) setNotice('No se pudo iniciar sesión. Revisá el correo, la contraseña y la confirmación de la cuenta.');
-      else window.location.assign('/cuenta');
-    } catch { setNotice('No se pudo conectar. Intentá nuevamente.'); }
-    finally { setBusy(false); }
+
+      if (register) {
+        const { data, error } = await supabase.auth.signUp({
+          ...credentials,
+          options: {
+            emailRedirectTo: `${window.location.origin}/login`,
+          },
+        });
+
+        if (error) {
+          setNotice('No se pudo crear la cuenta.');
+        } else if (data.session) {
+          window.location.assign('/cuenta');
+        } else {
+          setNotice('Revisá tu correo para confirmar la cuenta.');
+        }
+
+        return;
+      }
+
+      const { error } =
+        await supabase.auth.signInWithPassword(credentials);
+
+      if (error) {
+        setNotice('Correo o contraseña incorrectos.');
+      } else {
+        window.location.assign('/cuenta');
+      }
+    } catch {
+      setNotice('No se pudo conectar con Supabase.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function logout() {
-    setBusy(true); setNotice('');
+    setBusy(true);
+
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) setNotice('No se pudo cerrar sesión. Intentá nuevamente.');
-      else window.location.assign('/login');
-    } catch { setNotice('No se pudo cerrar sesión. Revisá tu conexión.'); }
-    finally { setBusy(false); }
+      await supabase.auth.signOut();
+      window.location.assign('/login');
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const value = (key: string) => String(fields.get(key) || '').trim();
-    const technologies = [...new Set(value('technologies').split(',').map(t => t.trim()).filter(Boolean))];
-    if (!technologies.length || technologies.length > 12 || technologies.some(t => t.length > 40)) {
-      setNotice('Ingresá entre 1 y 12 tecnologías, de hasta 40 caracteres cada una.'); return;
+    const value = (key: string) =>
+      String(fields.get(key) ?? '').trim();
+
+    const technologies = value('technologies')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    if (!technologies.length) {
+      setNotice('Ingresá al menos una tecnología.');
+      return;
     }
-    if (!/^https:\/\/github[.]com\/[A-Za-z0-9_.%/-]+$/.test(value('githubUrl'))) {
-      setNotice('Ingresá un enlace HTTPS a un repositorio de github.com.'); return;
+
+    if (
+      !/^https:\/\/github\.com\/[A-Za-z0-9_.%/-]+$/.test(
+        value('githubUrl'),
+      )
+    ) {
+      setNotice('Ingresá un enlace válido de GitHub.');
+      return;
     }
-    if (value('demoUrl')) {
-      try { const url = new URL(value('demoUrl')); if (url.protocol !== 'https:' || url.username || url.password) throw new Error(); }
-      catch { setNotice('La demo debe ser un enlace HTTPS sin credenciales.'); return; }
-    }
-    setBusy(true); setNotice('');
-    // Conserva el ID si se reintenta una solicitud cuya respuesta se perdió.
+
+    setBusy(true);
+    setNotice('');
     requestId.current ??= crypto.randomUUID();
+
     try {
-      const { error } = await supabase.rpc('add_portfolio_project_v2', {
-        p_id: requestId.current, p_name: value('name'), p_category: value('category'),
-        p_description: value('description'), p_learning: value('learning'),
-        p_technologies: technologies, p_github_url: value('githubUrl'), p_demo_url: value('demoUrl') || null,
-      });
+      const { error } = await supabase.rpc(
+        'add_portfolio_project_v2',
+        {
+          p_id: requestId.current,
+          p_name: value('name'),
+          p_category: value('category'),
+          p_description: value('description'),
+          p_learning: value('learning'),
+          p_technologies: technologies,
+          p_github_url: value('githubUrl'),
+          p_demo_url: value('demoUrl') || null,
+        },
+      );
+
       if (error) {
-        setNotice(error.code === '42501' ? 'Tu cuenta no tiene permiso para guardar.' : 'No se pudo guardar. Revisá los datos y reintentá.');
+        setNotice('No se pudo guardar el proyecto.');
       } else {
-        form.reset(); requestId.current = null;
-        setNotice('Tarjeta guardada. Ya está disponible en el portfolio público.');
+        form.reset();
+        requestId.current = null;
+        setNotice('Tarjeta guardada correctamente.');
       }
-    } catch { setNotice('No se pudo confirmar el guardado. Reintentá sin modificar los campos.'); }
-    finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCopy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+
+    setBusy(true);
+    setNotice('');
+
+    try {
+      const { error } = await supabase.rpc(
+        'update_portfolio_copy',
+        {
+          p_name: copy.name.trim(),
+          p_role: copy.role.trim(),
+          p_location: copy.location.trim(),
+          p_about: copy.about.trim(),
+        },
+      );
+
+      setNotice(
+        error
+          ? 'No se pudieron actualizar los textos.'
+          : 'Textos actualizados correctamente.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveTheme(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+
+    setBusy(true);
+    setNotice('');
+
+    try {
+      const { error } = await supabase.rpc(
+        'update_portfolio_theme',
+        {
+          p_accent: theme.accent,
+          p_text: theme.text,
+          p_background: theme.background,
+        },
+      );
+
+      setNotice(
+        error
+          ? 'No se pudieron actualizar los colores.'
+          : 'Colores actualizados correctamente.',
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <main className="admin-shell">
       <header className="admin-header">
-        <a className="brand" href="/">SM<span>.</span></a>
-        <a href="/">Volver al portfolio</a>
+        <a className="brand" href="/">
+          SM<span>.</span>
+        </a>
+
+        <div className="admin-header-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+          >
+            {darkMode ? '☀️ Modo día' : '🌙 Modo noche'}
+          </button>
+
+          <a href="/">Volver al portfolio</a>
+        </div>
       </header>
+
       <section className="admin-content">
-        <span className="eyebrow">Administración del portfolio</span>
-        <h1>{access === 'guest' ? (register ? 'Crear cuenta' : 'Iniciar sesión') : access === 'admin' ? 'Crear una tarjeta' : 'Mi cuenta'}</h1>
-        {access === 'loading' && <p role="status">Comprobando tu acceso…</p>}
-        {access === 'error' && <div role="alert"><p>No se pudieron comprobar tus permisos.</p><button onClick={() => window.location.reload()}>Reintentar</button></div>}
-        {access === 'denied' && <p role="alert">Tu sesión está activa. Rol: usuario normal. Podés explorar los proyectos; la publicación está reservada al administrador.</p>}
-        {email && <div className="admin-account"><span>{email}</span><button className="secondary" disabled={busy} onClick={logout}>Cerrar sesión</button></div>}
-        {notice && <p className="admin-notice" role="status" aria-live="polite">{notice}</p>}
+        <span className="eyebrow">
+          Administración del portfolio
+        </span>
+
+        <h1>
+          {access === 'guest'
+            ? register
+              ? 'Crear cuenta'
+              : 'Iniciar sesión'
+            : access === 'admin'
+              ? 'Panel de administración'
+              : 'Mi cuenta'}
+        </h1>
+
+        {access === 'loading' && (
+          <p role="status">Comprobando acceso…</p>
+        )}
+
+        {access === 'denied' && (
+          <p role="alert">
+            Tu cuenta es de usuario normal.
+          </p>
+        )}
+
+        {email && (
+          <div className="admin-account">
+            <span>{email}</span>
+
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={logout}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        )}
+
+        {notice && (
+          <p className="admin-notice" role="status">
+            {notice}
+          </p>
+        )}
+
         {access === 'guest' && (
           <form onSubmit={login} className="admin-form">
-            <label>Correo electrónico<input name="email" type="email" autoComplete="username" required maxLength={254} /></label>
-            <label>Contraseña<input name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={register ? 8 : undefined} required /></label>
-            <>{register && <label>Repetir contraseña<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>}</>
-            <button disabled={busy}>{busy ? 'Procesando…' : register ? 'Crear cuenta' : 'Iniciar sesión'}</button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => { setRegister(!register); setNotice(''); }}>{register ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>
+            <label>
+              Correo electrónico
+              <input name="email" type="email" required />
+            </label>
+
+            <label>
+              Contraseña
+              <input name="password" type="password" required />
+            </label>
+
+            {register && (
+              <label>
+                Repetir contraseña
+                <input
+                  name="confirmPassword"
+                  type="password"
+                  required
+                />
+              </label>
+            )}
+
+            <button disabled={busy}>
+              {register ? 'Crear cuenta' : 'Iniciar sesión'}
+            </button>
+
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setRegister(!register)}
+            >
+              {register
+                ? 'Ya tengo cuenta'
+                : 'Crear una cuenta'}
+            </button>
           </form>
         )}
+
         {access === 'admin' && (
-          <form onSubmit={save} className="admin-form">
-            <p>Completá los datos del proyecto. Al guardar, la tarjeta se publica.</p>
-            <fieldset disabled={busy}>
-              <label>Título<input name="name" required minLength={2} maxLength={100} /></label>
-              <label>Categoría<input name="category" required minLength={2} maxLength={60} placeholder="Por ejemplo: React Native" /></label>
-              <label>Descripción<textarea name="description" required minLength={10} maxLength={1500} rows={4} /></label>
-              <label>Qué aprendí<textarea name="learning" required minLength={5} maxLength={1500} rows={3} /></label>
-              <label>Tecnologías, separadas por comas<input name="technologies" required maxLength={500} placeholder="React, TypeScript, Supabase" /></label>
-              <label>Enlace a GitHub<input name="githubUrl" type="url" required maxLength={500} placeholder="https://github.com/usuario/repositorio" /></label>
-              <label>Demo (opcional)<input name="demoUrl" type="url" maxLength={500} placeholder="https://mi-proyecto.vercel.app" /></label>
-              <button type="submit">{busy ? 'Guardando…' : 'Guardar y publicar tarjeta'}</button>
-            </fieldset>
-          </form>
+          <>
+            <form
+              onSubmit={saveProject}
+              className="admin-form"
+            >
+              <p>Crear una nueva tarjeta de proyecto.</p>
+
+              <fieldset disabled={busy}>
+                <label>
+                  Título
+                  <input name="name" required />
+                </label>
+
+                <label>
+                  Categoría
+                  <input name="category" required />
+                </label>
+
+                <label>
+                  Descripción
+                  <textarea name="description" rows={4} required />
+                </label>
+
+                <label>
+                  Qué aprendí
+                  <textarea name="learning" rows={3} required />
+                </label>
+
+                <label>
+                  Tecnologías
+                  <input
+                    name="technologies"
+                    placeholder="React, TypeScript, Supabase"
+                    required
+                  />
+                </label>
+
+                <label>
+                  Enlace a GitHub
+                  <input name="githubUrl" type="url" required />
+                </label>
+
+                <label>
+                  Demo opcional
+                  <input name="demoUrl" type="url" />
+                </label>
+
+                <button type="submit">
+                  Guardar y publicar tarjeta
+                </button>
+              </fieldset>
+            </form>
+
+            <section className="admin-section">
+              <span className="eyebrow">Contenido visible</span>
+              <h2>Editar textos del portfolio</h2>
+
+              <form onSubmit={saveCopy} className="admin-form">
+                <fieldset disabled={busy}>
+                  {(
+                    [
+                      ['name', 'Nombre'],
+                      ['role', 'Rol'],
+                      ['location', 'Ubicación'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <label key={field}>
+                      {label}
+                      <input
+                        value={copy[field]}
+                        onChange={(event) =>
+                          setCopy({
+                            ...copy,
+                            [field]: event.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </label>
+                  ))}
+
+                  <label>
+                    Presentación
+                    <textarea
+                      value={copy.about}
+                      onChange={(event) =>
+                        setCopy({
+                          ...copy,
+                          about: event.target.value,
+                        })
+                      }
+                      rows={5}
+                      required
+                    />
+                  </label>
+
+                  <button type="submit">
+                    Guardar textos
+                  </button>
+                </fieldset>
+              </form>
+            </section>
+
+            <section className="admin-section">
+              <span className="eyebrow">Identidad visual</span>
+              <h2>Editar colores</h2>
+
+              <form onSubmit={saveTheme} className="admin-form">
+                <fieldset disabled={busy}>
+                  <label>
+                    Color de acento
+                    <input
+                      type="color"
+                      value={theme.accent}
+                      onChange={(event) =>
+                        setTheme({
+                          ...theme,
+                          accent: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    Color de textos
+                    <input
+                      type="color"
+                      value={theme.text}
+                      onChange={(event) =>
+                        setTheme({
+                          ...theme,
+                          text: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    Color de fondo
+                    <input
+                      type="color"
+                      value={theme.background}
+                      onChange={(event) =>
+                        setTheme({
+                          ...theme,
+                          background: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <button type="submit">
+                    Guardar colores
+                  </button>
+                </fieldset>
+              </form>
+            </section>
+          </>
         )}
       </section>
     </main>
