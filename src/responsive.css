@@ -1,0 +1,89 @@
+/* Reglas finales compartidas por el sitio y su vista previa. */
+html { scrollbar-gutter: stable; }
+body { min-width: 0; }
+#root, .portfolio-page { width: 100%; min-width: 0; }
+.portfolio-page *, .admin-shell * { min-width: 0; }
+button, .button, input, select, textarea { max-width: 100%; }
+button, .button, a { overflow-wrap: anywhere; }
+input, select, textarea { font-size: 1rem; }
+.header { gap: 1rem; }
+.header .brand { flex-shrink: 0; }
+.header nav { min-width: 0; }
+.header nav a { min-height: 44px; display: flex; align-items: center; }
+.menu-toggle, .header nav .mobile-account { display: none; }
+.hero { min-height: 0; padding-block: clamp(2.5rem, 6vw, 6rem); gap: clamp(2rem, 5vw, 5rem); }
+.hero h1 { font-size: clamp(2.25rem, 6.5vw, 6.5rem); max-width: 15ch; line-height: 1.06; text-wrap: balance; }
+.hero-panel { min-width: 0; }
+.hero-number { font-size: clamp(5rem, 13vw, 12rem); }
+.hero-panel-bottom { overflow-wrap: anywhere; }
+.info-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.project-card { min-height: 0; }
+.tags li { max-width: 100%; overflow-wrap: anywhere; }
+.card-top .eyebrow { overflow-wrap: anywhere; }
+.card-top .code-mark { flex: 0 0 auto; }
+.project-link { align-items: center; gap: .75rem; }
+.project-link span { flex: 0 0 auto; }
+footer > * { min-width: 0; overflow-wrap: anywhere; }
+.admin-shell { padding-inline: clamp(1rem, 4vw, 2rem); }
+.admin-shell .admin-content { width: 100%; }
+.admin-content h1 { line-height: 1.15; }
+.admin-header-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.admin-form textarea { max-width: 100%; }
+.editor-section > summary { overflow-wrap: anywhere; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; padding: .75rem 1rem; }
+  .header .brand { grid-column: 1; grid-row: 1; font-size: 2rem; overflow-wrap: anywhere; }
+  .header .theme-button { grid-column: 2; grid-row: 1; padding: .65rem .8rem; font-size: .8rem; }
+  .header .menu-toggle { display: inline-flex; grid-column: 3; grid-row: 1; min-width: 44px; padding: .65rem .8rem; }
+  .header .account-link { display: none; }
+  .header nav { display: none; grid-column: 1 / -1; width: 100%; padding-top: .75rem; border-top: 1px solid var(--border); }
+  .header.menu-open nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; }
+  .header nav a { padding: .65rem; border-radius: 6px; }
+  .header nav .mobile-account { display: flex; grid-column: 1 / -1; border-top: 1px solid var(--border); margin-top: .25rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .hero h1 { max-width: 20ch; }
+  .hero-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem 1.25rem; border-left: 0; border-top: 1px solid var(--border); padding: 1.5rem 0 0; }
+  .hero-panel > .eyebrow, .hero-panel-bottom { grid-column: 1 / -1; }
+  .hero-panel > p { margin: 0; max-width: 35ch; }
+  .hero-number { font-size: clamp(4rem, 18vw, 7rem); }
+  .contact h2 { font-size: clamp(2rem, 6vw, 3.5rem); }
+  .filters { grid-template-columns: minmax(0, 1fr) auto; }
+  .filters > label:first-child { grid-column: 1 / -1; }
+  .filters button { width: auto; }
+  .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  main { padding-inline: 1rem; }
+  section { padding-block: 3rem; }
+  h2 { font-size: clamp(1.9rem, 7vw, 2.75rem); }
+  .hero { padding-top: 2.5rem; }
+  .hero h1 { margin-block: 1rem; }
+  .intro { font-size: 1rem; }
+  .project-grid { grid-template-columns: minmax(0, 1fr); }
+  .project-card { padding: 1.25rem; }
+  .project-card h3 { font-size: 1.5rem; }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .filters > label:first-child { grid-column: auto; }
+  .filters button, .load-more button { width: 100%; }
+  .actions { gap: .65rem; }
+  .actions > a { flex-basis: 100%; }
+  .section-heading { align-items: start; gap: .5rem; }
+  .counter { font-size: .8rem; padding: .5rem .75rem; }
+  .contact { padding-block: 3rem; }
+  footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1.5rem 1rem; }
+  footer a { min-height: 44px; display: inline-flex; align-items: center; }
+  .admin-header { align-items: start; }
+  .admin-header-actions { gap: .5rem; }
+  .editor-status { align-items: stretch; }
+  .editor-status > button { width: 100%; }
+  .editor-section { padding: 1rem; }
+}
+
+@media (max-width: 360px) {
+  .header { gap: .4rem; padding-inline: .75rem; }
+  .header .theme-button, .header .menu-toggle { font-size: .75rem; padding-inline: .65rem; }
+  .header.menu-open nav { grid-template-columns: minmax(0, 1fr); }
+  .hero-panel { gap: .75rem; }
+}

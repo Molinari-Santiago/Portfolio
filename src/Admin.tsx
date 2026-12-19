@@ -128,6 +128,7 @@ export default function Admin() {
           const next = mode === 'dark' ? 'light' : 'dark';
           rememberMode(next); setMode(next);
         }}>{mode === 'dark' ? 'Modo día' : 'Modo noche'}</button>
+        <a href="/preview" target="_blank" rel="noopener noreferrer">Vista previa ↗</a>
         <a href="/" target="_blank" rel="noopener noreferrer">Ver portfolio ↗</a>
       </div>
     </header>

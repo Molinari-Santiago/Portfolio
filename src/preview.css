@@ -1,0 +1,20 @@
+.live-preview { width: 100%; min-width: 0; }
+.preview-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.preview-devices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.preview-devices button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.preview-toolbar label { display: grid; gap: .4rem; font-size: .85rem; }
+.preview-caption { font-size: .85rem; line-height: 1.6; }
+.preview-stage { width: 100%; min-width: 0; min-height: 4rem; padding: 0; }
+.preview-screen { position: relative; margin-inline: auto; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.preview-screen iframe { position: absolute; top: 0; left: 0; transform-origin: top left; max-width: none; border: 0; background: var(--bg); }
+.preview-page { max-width: 1600px; padding-block: 2rem; }
+.preview-page-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.preview-page-heading h1 { font-size: clamp(2rem, 5vw, 3rem); margin-block: .5rem; }
+.preview-page-heading a { min-height: 44px; display: inline-flex; align-items: center; }
+.draft-preview { padding-block: 1.5rem; }
+.draft-preview > summary { font-size: 1.15rem; padding-block: .5rem; }
+@media(max-width:640px) {
+  .preview-toolbar, .preview-toolbar label { width: 100%; }
+  .preview-devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .35rem; }
+  .preview-devices button { padding: .7rem .35rem; font-size: .75rem; }
+}

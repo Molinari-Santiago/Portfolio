@@ -1,4 +1,5 @@
 export const presentationFields = {
+  menu: ['Botón de navegación móvil', 'Menú'],
   brand: ['Marca', 'SM.'], headline: ['Frase debajo del nombre (opcional)', ''],
   navProjects: ['Navegación: proyectos', 'Proyectos'], navSkills: ['Navegación: habilidades', 'Habilidades'],
   navExperience: ['Navegación: recorrido', 'Recorrido'], navContact: ['Navegación: contacto', 'Contacto'],

@@ -31,3 +31,7 @@ La página relee la base al recuperar el foco y cada 30 segundos mientras está 
 La salida de Vite es `dist`. `vercel.json` resuelve las rutas `/login`, `/admin` y `/cuenta`.
 
 No ejecutar los SQL históricos como instalación automática: las tablas y funciones ya existen. Consultar [PUBLICACION.md](PUBLICACION.md) para los resultados de verificación y los pendientes antes de publicar.
+
+## Vista previa
+
+Abrir `/preview` para revisar el sitio guardado en celular, tablet y escritorio. En el panel admin, abrir «Vista previa sin guardar» para ver los cambios de textos, colores y tarjetas antes de guardarlos. El borrador se mantiene en memoria y no cambia Supabase.

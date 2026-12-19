@@ -5,6 +5,8 @@ import { editorPatch, loadPortfolio, safeContactUrl, safeDemoUrl, safeGithubUrl,
 import type { Portfolio, Project } from './portfolio';
 import { presentationFields } from './presentation';
 import type { PresentationKey } from './presentation';
+import LivePreview from './LivePreview';
+import { previewContent } from './preview-model';
 
 type Snapshot = Awaited<ReturnType<typeof loadPortfolio>>;
 type Field<T> = { key: keyof T; label: string; list?: boolean };
@@ -54,6 +56,7 @@ export default function Editor({ initial, onSaved }: { initial: Snapshot; onSave
   const [selection, setSelection] = useState('');
   const [project, setProject] = useState(newProject);
   const [tags, setTags] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -176,6 +179,10 @@ export default function Editor({ initial, onSaved }: { initial: Snapshot; onSave
       <button type="button" className="secondary" disabled={busy} onClick={reload}>Recargar datos</button>
     </div>
     {notice && <p className="admin-notice" role="status">{notice}</p>}
+    <details className="draft-preview" onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+      <summary>Vista previa sin guardar</summary>
+      {previewOpen && <LivePreview content={previewContent(content, project, tags, selection, projectDirty)} />}
+    </details>
     <form className="admin-form" onSubmit={saveContent}>
       <fieldset disabled={busy}>
         <h2>Contenido del portfolio</h2>

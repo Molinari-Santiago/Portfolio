@@ -27,7 +27,7 @@ No se completó todavía una sesión admin real en la vista previa; el fallo con
 | --- | --- |
 | `npm run build` | PASS, TypeScript + Vite 8.4.4 |
 | `npm run lint` | PASS, sin errores ni advertencias |
-| `npm test` | PASS, 9 pruebas |
+| `npm test` | PASS, 12 pruebas |
 | Auditoría de dependencias | 0 vulnerabilidades informadas |
 | Navegador local | Nombre sin frase fija; 45 tarjetas al mostrar todas; búsqueda «Noctua» devuelve una; alternancia de tema funciona; sin mensajes de consola capturados |
 | Acceso sin sesión | El panel solicita login y oculta el editor |
@@ -63,3 +63,17 @@ La web https://santi-moli-portfolio.vercel.app está activa. La conexión actual
 Antes de publicar: completar la revisión admin real, restablecer el acceso de Vercel y confirmar el destino y la rama de producción. Subir primero a una rama de revisión puede generar un preview por la integración Git. No hacer merge ni publicar producción sin autorización específica.
 
 Los avisos de Supabase sobre `rls_auto_enable()` y protección de contraseñas filtradas siguen documentados; no se alteraron políticas ni Auth en esta corrección. Referencias: [funciones privilegiadas](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable), [contraseñas filtradas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+## Responsive y vista previa
+
+- Se corrigió el desbordamiento horizontal causado por el ancho mínimo de la página.
+- Navegación móvil en Menú, botones de al menos 44 px, títulos escalables, tarjetas en una o dos columnas y formularios ajustados al ancho disponible.
+- Pruebas de navegador a 320, 375, 768, 1024 y 1440 px: el ancho desplazable coincide con el disponible, sin desbordamiento horizontal.
+- El panel incorpora «Vista previa sin guardar». Refleja los textos, colores y la tarjeta que se está editando; puede cambiarse entre celular (375 × 812), tablet (768 × 1024) y escritorio (1440 × 900).
+- La ruta `/preview` permite revisar el contenido público actual sin iniciar sesión. El editor envía el borrador sólo a su propia vista previa, en memoria, sin guardarlo en Supabase ni en almacenamiento local.
+- La vista previa reutiliza el mismo componente que el portfolio público. Los enlaces externos se desactivan y se valida el origen y el formato de los mensajes.
+- Se comprobaron los tres tamaños dentro de la vista previa, el selector día/noche, los enlaces desactivados y la apertura/cierre del menú móvil. La consola no registró errores ni advertencias.
+- Se agregaron tres pruebas para los borradores de tarjetas y el formato de los mensajes: total 12 pruebas aprobadas.
+- Build y lint limpios. Las pruebas con borradores en el panel autenticado siguen pendientes de la sesión del propietario; no se añadió ningún acceso alternativo.
+
+Evidencia: [vista previa responsive](verification/responsive-preview.png). La corrección es local; no hubo push, merge ni publicación en Vercel.

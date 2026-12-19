@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/preview",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/preview/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/login",
       "destination": "/index.html"
     },
