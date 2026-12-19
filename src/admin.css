@@ -58,3 +58,18 @@
   padding: 0.25rem;
   cursor: pointer;
 }
+
+.portfolio-editor { display: grid; gap: 2rem; }
+.editor-status, .editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; justify-content: space-between; }
+.editor-section { border: 1px solid var(--border); padding: 1.2rem; border-radius: 8px; margin: 0; }
+.editor-section > summary { font-size: 1rem; }
+.editor-section[open] > summary { margin-bottom: 1.5rem; }
+.editor-section label { margin-block: 1rem; }
+.editor-entry { border-top: 1px solid var(--border); padding-block: 1rem; }
+.editor-palette { margin-top: 1.5rem; }
+.admin-form .checkbox-label { display: flex; align-items: center; gap: .75rem; }
+.admin-form .checkbox-label input { width: auto; }
+.admin-form button:disabled { cursor: not-allowed; }
+.admin-form { padding-block: 1rem; }
+.admin-shell .admin-content { max-width: 780px; }
+.refresh-error { padding: 1rem; border: 1px solid var(--border); }

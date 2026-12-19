@@ -1,5 +1,8 @@
-﻿import { useEffect, useMemo, useState } from 'react';
-import { loadPortfolio, safeGithubUrl, safeDemoUrl } from './portfolio';
+import { useEffect, useMemo, useState } from 'react';
+import { loadPortfolio, safeGithubUrl, safeDemoUrl, safeContactUrl, defaultTheme } from './portfolio';
+import { defaultPresentation } from './presentation';
+import type { Presentation } from './presentation';
+import { applyTheme, configuredMode, initialMode, rememberMode } from './theme';
 import type { Portfolio, Project } from './portfolio';
 
 // Normaliza el texto para buscar sin distinguir mayúsculas ni tildes.
@@ -9,20 +12,8 @@ function normalize(value: string) {
     .toLowerCase();
 }
 
-// Recupera el tema elegido o utiliza la preferencia del dispositivo.
-function initialTheme(): 'light' | 'dark' {
-  try {
-    const saved = localStorage.getItem('portfolio-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // El sitio funciona aunque el almacenamiento esté bloqueado.
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark' : 'light';
-}
-
 // Cada tarjeta utiliza los datos reales de Supabase.
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project, labels }: { project: Project; labels: Presentation }) {
   const link = safeGithubUrl(project.githubUrl);
   const demo = safeDemoUrl(project.demoUrl || "");
 
@@ -35,33 +26,33 @@ function ProjectCard({ project }: { project: Project }) {
       <h3>{project.name}</h3>
       <p>{project.description}</p>
 
-      <ul className="tags" aria-label="Tecnologías">
+      <ul className="tags" aria-label={labels.technologies}>
         {project.technologies.map((technology) => (
           <li key={technology}>{technology}</li>
         ))}
       </ul>
 
       {project.learning && <details>
-        <summary>Qué aprendí</summary>
+        <summary>{labels.learning}</summary>
         <p>{project.learning}</p>
       </details>}
 
-      {demo && <a href={demo} target="_blank" rel="noopener noreferrer">Ver demo ↗</a>}
+      {demo && <a href={demo} target="_blank" rel="noopener noreferrer">{labels.demoButton} ↗</a>}
       {link ? (
         <a className="project-link" href={link}
           target="_blank" rel="noopener noreferrer"
-          aria-label={`Ver ${project.name} en GitHub, abre otra pestaña`}>
-          Ver código en GitHub <span aria-hidden="true">↗</span>
+          aria-label={`${labels.githubButton}: ${project.name}`}>
+          {labels.githubButton} <span aria-hidden="true">↗</span>
         </a>
       ) : (
-        <span className="project-link muted">Enlace no disponible</span>
+        <span className="project-link muted">{labels.unavailableLink}</span>
       )}
     </article>
   );
 }
 
 // Filtra los proyectos y permite mostrar más sin saturar la página.
-function Projects({ projects }: { projects: Project[] }) {
+function Projects({ projects, labels }: { projects: Project[]; labels: Presentation }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [limit, setLimit] = useState(9);
@@ -92,60 +83,59 @@ function Projects({ projects }: { projects: Project[] }) {
     <section id="proyectos" aria-labelledby="projects-title">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">Del aprendizaje a la práctica</span>
-          <h2 id="projects-title">Mis proyectos<span>.</span></h2>
+          <span className="eyebrow">{labels.projectsEyebrow}</span>
+          <h2 id="projects-title">{labels.projectsTitle}<span>.</span></h2>
         </div>
-        <span className="counter">{projects.length} proyectos</span>
+        <span className="counter">{projects.length} {labels.projectsUnit}</span>
       </div>
 
       <div className="filters">
         <label>
-          Buscar proyecto
+          {labels.searchLabel}
           <input type="search" value={query}
-            placeholder="Nombre, tecnología o tema..."
+            placeholder={labels.searchPlaceholder}
             onChange={(event) => {
               setQuery(event.target.value);
               setLimit(9);
             }} />
         </label>
         <label>
-          Categoría
+          {labels.categoryLabel}
           <select value={category} onChange={(event) => {
             setCategory(event.target.value);
             setLimit(9);
           }}>
-            <option value="">Todas las categorías</option>
+            <option value="">{labels.allCategories}</option>
             {categories.map((item) =>
               <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
         <button className="secondary" onClick={clearFilters}>
-          Limpiar
+          {labels.clearFilters}
         </button>
       </div>
 
       <p className="result-count" role="status">
-        Mostrando {Math.min(limit, filtered.length)} de {filtered.length}
-        {' '}resultados
+        {labels.resultsTemplate.replaceAll('{shown}', String(Math.min(limit, filtered.length))).replaceAll('{total}', String(filtered.length))}
       </p>
 
       {filtered.length ? (
         <div className="project-grid">
           {filtered.slice(0, limit).map((project) =>
-            <ProjectCard key={project.id} project={project} />)}
+            <ProjectCard key={project.id} project={project} labels={labels} />)}
         </div>
       ) : (
         <div className="empty">
-          <h3>No encontré coincidencias</h3>
-          <p>Probá otra búsqueda o elegí otra categoría.</p>
-          <button onClick={clearFilters}>Mostrar todos</button>
+          <h3>{labels.emptyTitle}</h3>
+          <p>{labels.emptyText}</p>
+          <button onClick={clearFilters}>{labels.showAll}</button>
         </div>
       )}
 
       {limit < filtered.length && (
         <div className="load-more">
           <button onClick={() => setLimit((current) => current + 9)}>
-            Mostrar más proyectos
+            {labels.showMore}
           </button>
         </div>
       )}
@@ -154,21 +144,32 @@ function Projects({ projects }: { projects: Project[] }) {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(initialTheme);
+  const [theme, setTheme] = useState(initialMode);
   const [content, setContent] = useState<Portfolio | null>(null);
   const [updatedAt, setUpdatedAt] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
-  // Aplica el tema y recuerda la elección del visitante.
+  const labels = content?.presentation ?? defaultPresentation;
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem('portfolio-theme', theme);
-    } catch {
-      // No es necesario guardar el tema para poder utilizarlo.
-    }
-  }, [theme]);
+    applyTheme(content?.theme ?? defaultTheme, theme);
+  }, [theme, content?.theme]);
+
+  // Relee al volver desde el panel y mientras la pestaña pública está visible.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setAttempt((value) => value + 1);
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const interval = window.setInterval(refresh, 30000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   // Cancela la solicitud al desmontar el componente.
   useEffect(() => {
@@ -184,6 +185,8 @@ export default function App() {
       .then((result) => {
         if (controller.signal.aborted) return;
         setContent(result.content);
+        setError('');
+        setTheme(configuredMode(result.content.theme));
         setUpdatedAt(result.updated_at);
         document.title = `${result.content.name} | Portfolio`;
       })
@@ -209,35 +212,39 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#contenido">Saltar al contenido</a>
+      <a className="skip-link" href="#contenido">{labels.skip}</a>
 
       <header className="header">
         <a className="brand" href="#inicio" aria-label="Ir al inicio">
-          SM<span>.</span>
+          {labels.brand}
         </a>
         <nav aria-label="Navegación principal">
-          <a href="#proyectos">Proyectos</a>
-          <a href="#habilidades">Habilidades</a>
-          <a href="#recorrido">Recorrido</a>
-          <a href="#contacto">Contacto</a>
+          <a href="#proyectos">{labels.navProjects}</a>
+          <a href="#habilidades">{labels.navSkills}</a>
+          <a href="#recorrido">{labels.navExperience}</a>
+          <a href="#contacto">{labels.navContact}</a>
         </nav>
-        <a className="account-link" href="/cuenta">Mi cuenta ↗</a>
-        <button className="theme-button"
-          aria-label={`Activar modo ${theme === 'dark' ? 'día' : 'noche'}`}
-          onClick={() => setTheme((current) =>
-            current === 'dark' ? 'light' : 'dark')}>
-          {theme === 'dark' ? 'Modo día' : 'Modo noche'}
-        </button>
+        <a className="account-link" href="/cuenta">{labels.account} ↗</a>
+        {(content?.theme.allowToggle ?? true) && <button className="theme-button"
+          aria-label={theme === 'dark' ? labels.lightMode : labels.darkMode}
+          onClick={() => {
+            const next = theme === 'dark' ? 'light' : 'dark';
+            rememberMode(next);
+            setTheme(next);
+          }}>
+          {theme === 'dark' ? labels.lightMode : labels.darkMode}
+        </button>}
       </header>
 
       <main id="contenido">
+        {content && error && <p className="refresh-error" role="status">{error} <button onClick={retry}>{labels.retry}</button></p>}
         {!content ? (
           <section className="loading" aria-live="polite">
-            <h1>{error ? 'No pudimos cargar el contenido' : 'Cargando portfolio…'}</h1>
+            <h1>{error ? labels.loadError : labels.loading}</h1>
             {error && (
               <>
                 <p role="alert">{error}</p>
-                <button onClick={retry}>Reintentar</button>
+                <button onClick={retry}>{labels.retry}</button>
               </>
             )}
           </section>
@@ -246,29 +253,29 @@ export default function App() {
             <section className="hero" id="inicio">
               <div>
                 <span className="eyebrow">{content.location}</span>
-                <h1>{content.name}<span>.</span><br />Código en práctica.</h1>
+                <h1>{content.name}<span>.</span>{labels.headline && <><br />{labels.headline}</>}</h1>
                 <p className="role">{content.role}</p>
                 <p className="intro">{content.about}</p>
                 <div className="actions">
-                  <a className="button" href="#proyectos">Explorar proyectos ↗</a>
-                  <a className="button secondary" href="#recorrido">Mi recorrido</a>
+                  <a className="button" href="#proyectos">{labels.primaryButton} ↗</a>
+                  <a className="button secondary" href="#recorrido">{labels.secondaryButton}</a>
                 </div>
               </div>
               <aside className="hero-panel" aria-label="Resumen del portfolio">
-                <span className="eyebrow">Archivo de proyectos / PDeISC</span>
+                <span className="eyebrow">{labels.summaryTitle}</span>
                 <span className="hero-number">{content.projects.length}</span>
-                <p>proyectos para mostrar lo que voy aprendiendo.</p>
+                <p>{labels.summaryText}</p>
                 <div className="hero-panel-bottom">
-                  <span>Interfaces</span><span>Lógica</span><span>Datos</span>
+                  {labels.summaryTags.split(',').map((tag, index) => <span key={index}>{tag.trim()}</span>)}
                 </div>
               </aside>
             </section>
 
-            <Projects projects={content.projects} />
+            <Projects projects={content.projects} labels={labels} />
 
             <section id="habilidades">
-              <span className="eyebrow">Mi caja de herramientas</span>
-              <h2>Habilidades<span>.</span></h2>
+              <span className="eyebrow">{labels.skillsEyebrow}</span>
+              <h2>{labels.skillsTitle}<span>.</span></h2>
               <div className="info-grid">
                 {content.skills.map((group) => (
                   <article className="info-card" key={group.title}>
@@ -284,8 +291,8 @@ export default function App() {
 
 
             <section id="recorrido">
-              <span className="eyebrow">Experiencia y formación</span>
-              <h2>Mi recorrido<span>.</span></h2>
+              <span className="eyebrow">{labels.experienceEyebrow}</span>
+              <h2>{labels.experienceTitle}<span>.</span></h2>
               <div className="timeline">
                 {content.experience.map((item) => (
                   <article key={item.title}>
@@ -298,8 +305,8 @@ export default function App() {
             </section>
 
             <section id="logros">
-              <span className="eyebrow">Lo que me llevo de cada desafío</span>
-              <h2>Logros y aprendizajes<span>.</span></h2>
+              <span className="eyebrow">{labels.achievementsEyebrow}</span>
+              <h2>{labels.achievementsTitle}<span>.</span></h2>
               <div className="info-grid">
                 {content.achievements.map((item, index) => (
                   <article className="info-card" key={item.title}>
@@ -314,13 +321,13 @@ export default function App() {
             </section>
 
             <section className="contact" id="contacto">
-              <span className="eyebrow">Sigamos conectados</span>
-              <h2>Siempre hay algo<br />nuevo por construir<span>.</span></h2>
-              <p>Podés encontrar mi código y seguir mis proyectos en GitHub.</p>
+              <span className="eyebrow">{labels.contactEyebrow}</span>
+              <h2>{labels.contactTitle}<span>.</span></h2>
+              <p>{labels.contactText}</p>
               <a className="button"
-                href="https://github.com/Molinari-Santiago"
+                href={safeContactUrl(labels.contactUrl) ?? undefined}
                 target="_blank" rel="noopener noreferrer">
-                Visitar mi perfil de GitHub ↗
+                {labels.contactButton} ↗
               </a>
             </section>
           </>
@@ -330,12 +337,12 @@ export default function App() {
       <footer>
         <span>© {new Date().getFullYear()} {content?.name ?? 'Santi Moli'}</span>
         {updatedAt && (
-          <span>Actualizado: {new Date(updatedAt).toLocaleDateString('es-AR', {
+          <span>{labels.updated}: {new Date(updatedAt).toLocaleDateString('es-AR', {
             day: '2-digit', month: '2-digit', year: 'numeric',
           })}</span>
         )}
-        <a href="/cuenta">Mi cuenta</a>
-        <a href="#inicio">Volver arriba ↑</a>
+        <a href="/cuenta">{labels.account}</a>
+        <a href="#inicio">{labels.backToTop} ↑</a>
       </footer>
     </>
   );

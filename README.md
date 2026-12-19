@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# Portfolio con editor de contenido
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React, TypeScript y Vite. Utiliza el proyecto Supabase existente `elbrgstkxvmkntqocuwz`.
 
-Currently, two official plugins are available:
+## Desarrollo y comprobación
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Con Node 24 o posterior:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci --ignore-scripts
+npm run dev
+npm run build
+npm run lint
+npm test
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Para revisar el build: `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`.
+
+## Contenido y administración
+
+La página pública lee `public.portfolio`, fila `main`. Las tarjetas están en `content.projects`; sus nombres, en `name`.
+
+En `/admin` se editan perfil, textos públicos, navegación, botones, contacto, habilidades, recorrido, logros, paletas de colores y tarjetas. Sólo una membresía válida de `portfolio_admins` permite guardar. El propietario existente es `santiagomolinari07@gmail.com`.
+
+El editor usa `save_portfolio_editor_v3` y `save_portfolio_project_v3`, ya existentes en la base. Ambos reciben `updated_at` para detectar cambios concurrentes. El guardado de contenido excluye `projects`.
+
+La página relee la base al recuperar el foco y cada 30 segundos mientras está visible. El modo elegido por el visitante tiene prioridad cuando el administrador permite alternarlo.
+
+## Publicación
+
+La salida de Vite es `dist`. `vercel.json` resuelve las rutas `/login`, `/admin` y `/cuenta`.
+
+No ejecutar los SQL históricos como instalación automática: las tablas y funciones ya existen. Consultar [PUBLICACION.md](PUBLICACION.md) para los resultados de verificación y los pendientes antes de publicar.

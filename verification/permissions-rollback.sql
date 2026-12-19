@@ -98,5 +98,5 @@ reset role;
 rollback;
 select jsonb_build_object('assertions','PASS: lectura publica, anon bloqueado, usuario normal bloqueado, autoasignacion bloqueada, admin guarda contenido y proyectos v2/v3, concurrencia e idempotencia',
   'rolled_back',true,'projects',jsonb_array_length(content->'projects'),
-  'baseline_unchanged',md5(content::text)='4a455c124940f7da1a8b033d11dafeb2' and updated_at='2026-12-18T23:27:52.184987+00:00'::timestamptz)
+  'baseline_unchanged',md5(content::text)='4a455c124940f7da1a8b033d11dafeb2' and updated_at='2026-12-19 00:33:13.007802+00'::timestamptz)
 from public.portfolio where id='main';
