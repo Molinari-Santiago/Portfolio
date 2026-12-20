@@ -65,13 +65,15 @@ test('los enlaces públicos rechazan scripts, dominios similares y credenciales'
 test('la lectura usa no-store, conserva presentación/tema y respeta la cancelación', async () => {
   const original = globalThis.fetch;
   const controller = new AbortController();
-  let options;
+  let options, requestedUrl;
   try {
-    globalThis.fetch = async (_url, request) => {
+    globalThis.fetch = async (url, request) => {
+      requestedUrl = url;
       options = request;
       return new Response(JSON.stringify([{content: {...legacy,presentation:{headline:'Guardado'}},updated_at:'2026-12-18T00:00:00Z'}]));
     };
     const result = await loadPortfolio(controller.signal);
+    assert.match(requestedUrl, /\/portfolio_public\?id=eq.main&select=content,updated_at$/);
     assert.equal(options.cache, 'no-store');
     assert.equal(options.signal, controller.signal);
     assert.equal(result.content.presentation.headline, 'Guardado');

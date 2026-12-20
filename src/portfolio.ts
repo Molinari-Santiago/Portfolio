@@ -67,10 +67,10 @@ export const defaultTheme = themeSchema.parse(undefined);
 const baseUrl = 'https://elbrgstkxvmkntqocuwz.supabase.co';
 const publishableKey = 'sb_publishable_ValHJRz6crw9Ph1gV7Iqzg_qZAKiCKp';
 
-// Solo lee el registro main. No crea ni modifica datos.
+// Lee perfil + filas de projects en una única instantánea, respetando RLS.
 export async function loadPortfolio(signal: AbortSignal) {
   const response = await fetch(
-    `${baseUrl}/rest/v1/portfolio?id=eq.main&select=content,updated_at`,
+    `${baseUrl}/rest/v1/portfolio_public?id=eq.main&select=content,updated_at`,
     {
       headers: { apikey: publishableKey },
       cache: 'no-store',
